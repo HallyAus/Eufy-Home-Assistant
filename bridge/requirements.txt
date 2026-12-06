@@ -1,10 +1,10 @@
-aiortc==1.16.0
-aioice==0.13.0
+aiortc==1.17.2
+aioice==0.15.1
 av==17.1.0
 google-crc32c==1.9.0
 pyee==13.0.1
-pylibsrtp==1.0.0
-pyOpenSSL==26.4.0
+pylibsrtp==1.1.0
+pyOpenSSL==26.5.1
 dnspython==2.9.2
 ifaddr==0.2.0
 websockets==17.4
@@ -17,7 +17,7 @@ multidict==6.9.1
 propcache==0.5.4
 yarl==1.25.1
 idna==3.20
-pycryptodome==4.4.0
+pycryptodome==4.7.0
 cryptography==50.0.2
 cffi==2.1.1
 pycparser==3.12
