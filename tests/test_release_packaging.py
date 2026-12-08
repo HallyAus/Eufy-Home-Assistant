@@ -69,9 +69,9 @@ class ReleasePackagingTest(unittest.TestCase):
 
     def test_addon_uses_patched_node_runtime(self):
         dockerfile = (ROOT / "eufy_nvr/Dockerfile").read_text()
-        self.assertIn("FROM node:22.23.4-bookworm-slim AS patched-node", dockerfile)
+        self.assertIn("FROM node:22.23.5-bookworm-slim AS patched-node", dockerfile)
         self.assertIn("COPY --from=patched-node /usr/local/bin/node /usr/local/bin/node", dockerfile)
-        self.assertIn('test "$(node --version)" = "v22.23.4"', dockerfile)
+        self.assertIn('test "$(node --version)" = "v22.23.5"', dockerfile)
         self.assertNotRegex(dockerfile, r"(?m)^\s+nodejs\s*$")
         self.assertNotRegex(dockerfile, r"(?m)^\s+npm\s*$")
 

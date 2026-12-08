@@ -75,7 +75,7 @@ jobs:
           docker build "${build_args[@]}" --tag eufy-nvr:ci --file "$dockerfile" eufy_nvr
           test "$(docker image inspect --format '{{ .Architecture }}' eufy-nvr:ci)" = "$EXPECTED_ARCH"
           test "$(docker image inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' eufy-nvr:ci)" = "$expected"
-          test "$(docker run --rm --entrypoint node eufy-nvr:ci --version)" = "v22.23.4"
+          test "$(docker run --rm --entrypoint node eufy-nvr:ci --version)" = "v22.23.5"
           if [[ "$BRIDGE_SOURCE" == checkout ]]; then
             git ls-files -z -- bridge/ | xargs -0 sha256sum |
               docker run --rm -i --workdir /opt/eufy --entrypoint sha256sum eufy-nvr:ci --check --strict

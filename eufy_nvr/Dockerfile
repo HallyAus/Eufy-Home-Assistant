@@ -1,6 +1,6 @@
 ARG BUILD_FROM="ghcr.io/home-assistant/base-debian:bookworm@sha256:60cd882d5200157082e568a0b775cca0d9cb5704452ada3cf6f206c4dd6d83c5"
 # Use the official patched Node binary; Debian Bookworm's nodejs package is older.
-FROM node:22.23.4-bookworm-slim AS patched-node
+FROM node:22.23.5-bookworm-slim AS patched-node
 
 FROM ${BUILD_FROM}
 COPY --from=patched-node /usr/local/bin/node /usr/local/bin/node
@@ -51,7 +51,7 @@ RUN \
     && rm -rf /var/lib/apt/lists/*
 
 # Fail the build if the copied runtime is not the patched security release.
-RUN test "$(node --version)" = "v22.23.4"
+RUN test "$(node --version)" = "v22.23.5"
 
 RUN if [ ! -e /usr/bin/python ]; then ln -s /usr/bin/python3 /usr/bin/python; fi
 
