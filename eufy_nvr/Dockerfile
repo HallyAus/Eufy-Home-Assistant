@@ -51,7 +51,7 @@ RUN \
     && rm -rf /var/lib/apt/lists/*
 
 # Fail the build if the copied runtime is not the patched security release.
-RUN test "$(node --version)" = "v22.23.4"
+RUN test "$(node --version)" = "v22.23.5"
 
 RUN if [ ! -e /usr/bin/python ]; then ln -s /usr/bin/python3 /usr/bin/python; fi
 
