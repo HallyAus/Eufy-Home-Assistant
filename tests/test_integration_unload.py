@@ -48,7 +48,7 @@ async def test_snapshot_primer_unload_callback_returns_none_and_cancels_task():
         tasks.append(task)
         return task
 
-    hass = SimpleNamespace(config_entries=ConfigEntries(), async_create_task=create_task)
+    hass = SimpleNamespace(config_entries=ConfigEntries(), async_create_background_task=create_task)
     namespace = {
         "asyncio": asyncio,
         "HomeAssistant": object,
@@ -67,6 +67,7 @@ async def test_snapshot_primer_unload_callback_returns_none_and_cancels_task():
     entry = Entry()
     assert await namespace["async_setup_entry"](hass, entry) is True
     await asyncio.sleep(0)
+    assert len(tasks) == 1 and not tasks[0].done()
     assert entry.unload() is None
     await asyncio.sleep(0)
     assert tasks[0].cancelled()

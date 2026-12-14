@@ -140,41 +140,27 @@ class SnapshotCache:
         self, key: Hashable, capture: Callable[[], Awaitable[bytes | None]]
     ) -> None:
         """Refresh one stale image serially; errors are represented by cooldown."""
-        try:
-            async with asyncio.timeout(self._timeout):
-                async with self._lock:
-                    now = self._clock()
-                    stale = self._cache.get(key)
-                    if stale is None or stale[1] <= now:
-                        return
-                    if stale[0] > now:
-                        return
-                    try:
-                        image = await capture()
-                    except Exception:
-                        self._cache[key] = (
-                            now + self._failure_ttl, stale[1], stale[2]
-                        )
-                        self._cache.move_to_end(key)
-                        return
-                    if image is None:
-                        self._cache[key] = (
-                            now + self._failure_ttl, stale[1], stale[2]
-                        )
-                        self._cache.move_to_end(key)
-                        return
-                    self._remember(key, image)
-        except TimeoutError:
-            # A foreground call already received the stale image. Leave it in
-            # place and allow another bounded refresh after the cooldown.
-            async with self._lock:
-                now = self._clock()
-                stale = self._cache.get(key)
-                if stale is not None and stale[1] > now:
-                    self._cache[key] = (
-                        now + self._failure_ttl, stale[1], stale[2]
-                    )
-                    self._cache.move_to_end(key)
+        # A slow channel must not exhaust the capture budget of every
+        # camera behind it. Only background jobs may wait outside the timer.
+        async with self._lock:
+            now = self._clock()
+            stale = self._cache.get(key)
+            if stale is None or stale[1] <= now or stale[0] > now:
+                return
+            try:
+                async with asyncio.timeout(self._timeout):
+                    image = await capture()
+            except Exception:
+                image = None
+            # An unload or removal may have discarded this frame mid-capture.
+            if self._cache.get(key) is not stale:
+                return
+            if image is not None:
+                self._remember(key, image)
+                return
+            # Start the cooldown at failure, never extend the stale deadline.
+            self._cache[key] = (self._clock() + self._failure_ttl, stale[1], stale[2])
+            self._cache.move_to_end(key)
 
     def _remember(self, key: Hashable, image: bytes | None) -> None:
         ttl = self._ttl if image else self._failure_ttl

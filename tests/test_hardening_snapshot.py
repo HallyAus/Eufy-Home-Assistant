@@ -159,3 +159,37 @@ async def test_discard_removes_only_one_camera():
 def test_invalid_cache_limits(options):
     with pytest.raises(ValueError):
         SnapshotCache(**options)
+
+
+@pytest.mark.asyncio
+async def test_stalled_refresh_does_not_timeout_next_camera():
+    now = [0.0]
+    cache = SnapshotCache(clock=lambda: now[0], timeout=0.05)
+    for key in ("slow", "fast"):
+        await cache.async_get(key, AsyncMock(return_value=b"seed"))
+
+    async def stall():
+        await asyncio.Event().wait()
+
+    now[0] = 5.0
+    assert await cache.async_get("slow", stall) == b"seed"
+    assert await cache.async_get("fast", AsyncMock(return_value=b"next")) == b"seed"
+    await asyncio.wait_for(asyncio.gather(*cache._refresh_tasks.values()), 2)
+    assert await cache.async_get("fast", stall) == b"next"
+
+
+@pytest.mark.asyncio
+async def test_failure_cooldown_starts_after_capture_finishes():
+    now = [0.0]
+    cache = SnapshotCache(clock=lambda: now[0])
+    await cache.async_get(1, AsyncMock(return_value=b"seed"))
+
+    async def fail():
+        now[0] += 15
+        raise OSError
+
+    now[0] = 4.0
+    assert await cache.async_get(1, fail) == b"seed"
+    await asyncio.gather(*cache._refresh_tasks.values())
+    assert await cache.async_get(1, fail) == b"seed"
+    assert not cache._refresh_tasks

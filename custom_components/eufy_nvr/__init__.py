@@ -68,7 +68,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: EufyNvrConfigEntry) -> b
         )
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
-    primer = hass.async_create_task(
+    # This loop lasts until unload. Tracking it as a normal setup task
+    # makes Home Assistant wait for it until the bootstrap timeout.
+    primer = hass.async_create_background_task(
         coordinator.async_prime_frames_forever(),
         f"{DOMAIN} snapshot primer",
     )
