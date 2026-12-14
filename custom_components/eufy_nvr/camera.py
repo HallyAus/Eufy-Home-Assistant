@@ -121,6 +121,31 @@ class EufyNvrCamera(CoordinatorEntity[EufyNvrCoordinator], Camera):
         """Return the RTSP URL HA's stream component should pull."""
         return self._stream_source
 
+    async def async_create_stream(self):
+        """Bound HLS startup even when the NVR never sends a first segment."""
+        stream = await super().async_create_stream()
+        if stream is not None:
+            # HA attaches the requested provider immediately after this await.
+            # Its normal timer starts on first data, so a failed startup can
+            # otherwise retry indefinitely and contend with the next viewer.
+            self.hass.loop.call_soon(self._arm_hls_idle_timer, stream)
+        return stream
+
+    @callback
+    def _arm_hls_idle_timer(self, stream: Any) -> None:
+        """Use HA's own startup deadline, keeping active playback and recording intact."""
+        if self.stream is not stream:
+            return
+        outputs = getattr(stream, "outputs", None)
+        if not callable(outputs):
+            return
+        provider = outputs().get("hls")
+        timer = getattr(provider, "idle_timer", None)
+        start = getattr(timer, "start", None)
+        if callable(start) and not getattr(timer, "idle", False):
+            # start() is idempotent. Only HA's viewer activity extends it.
+            start()
+
     async def async_camera_image(
         self, width: int | None = None, height: int | None = None
     ) -> bytes | None:
