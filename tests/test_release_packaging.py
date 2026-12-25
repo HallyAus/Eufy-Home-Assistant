@@ -11,6 +11,25 @@ class ReleasePackagingTest(unittest.TestCase):
     EUFY_RTSP_PORT = 8556
     EUFY_WEBRTC_PORT = 8557
 
+    def test_bridge_security_minimums(self):
+        pins = dict(
+            line.split("==", 1)
+            for line in (ROOT / "bridge/requirements.txt").read_text().splitlines()
+            if "==" in line
+        )
+        for name, minimum in (("dnspython", (2, 9, 2)), ("aiohttp", (3, 14, 4)), ("multidict", (6, 9, 1))):
+            with self.subTest(package=name):
+                self.assertGreaterEqual(tuple(map(int, pins[name].split("."))), minimum)
+
+    def test_ci_uses_patched_pytest(self):
+        # CVE-2025-71176 affects pytest's temporary directory handling on Unix.
+        for name in (".github/workflows/ci.yml", ".github/workflows/hardening-tests.yml"):
+            with self.subTest(workflow=name):
+                pins = re.findall(r"\bpytest==(\d+\.\d+\.\d+)(?=\s|$)", (ROOT / name).read_text())
+                self.assertTrue(pins)
+                for pin in pins:
+                    self.assertGreaterEqual(tuple(map(int, pin.split("."))), (9, 0, 3))
+
     def test_github_actions_are_pinned_to_commits(self):
         workflows = (ROOT / ".github/workflows").glob("*.yml")
         action_refs = []
@@ -48,6 +67,32 @@ class ReleasePackagingTest(unittest.TestCase):
         self.assertIn('fetch --quiet --depth 1 origin "${REPO_COMMIT}"', dockerfile)
         self.assertNotIn('REPO_REF="main"', dockerfile)
         self.assertNotIn("releases/latest", dockerfile)
+
+    def test_ci_verifies_pinned_and_checkout_bridge_images(self):
+        dockerfile = (ROOT / "eufy_nvr/Dockerfile").read_text()
+        workflow = (ROOT / ".github/workflows/ci.yml").read_text()
+
+        self.assertIn('LABEL org.opencontainers.image.revision="${REPO_COMMIT}"', dockerfile)
+        self.assertIn("bridge-source: [pinned, checkout]", workflow)
+        self.assertIn("architecture: [amd64, arm64]", workflow)
+        self.assertIn("runner: ubuntu-24.04-arm", workflow)
+        self.assertIn("{{ .Architecture }}", workflow)
+        self.assertIn('"$EXPECTED_ARCH"', workflow)
+        self.assertIn('expected="$(git rev-parse HEAD)"', workflow)
+        self.assertIn('test "$expected" = "$GITHUB_SHA"', workflow)
+        self.assertIn('--build-arg "REPO_COMMIT=$expected"', workflow)
+        self.assertIn('docker build "${build_args[@]}"', workflow)
+        self.assertIn("docker image inspect", workflow)
+        self.assertIn("git ls-files -z -- bridge/", workflow)
+        self.assertIn("sha256sum eufy-nvr:ci --check --strict", workflow)
+
+    def test_addon_uses_patched_node_runtime(self):
+        dockerfile = (ROOT / "eufy_nvr/Dockerfile").read_text()
+        self.assertIn("FROM node:22.24.0-bookworm-slim AS patched-node", dockerfile)
+        self.assertIn("COPY --from=patched-node /usr/local/bin/node /usr/local/bin/node", dockerfile)
+        self.assertIn('test "$(node --version)" = "v22.24.0"', dockerfile)
+        self.assertNotRegex(dockerfile, r"(?m)^\s+nodejs\s*$")
+        self.assertNotRegex(dockerfile, r"(?m)^\s+npm\s*$")
 
     def test_addon_recovers_after_a_host_restart(self):
         config = (ROOT / "eufy_nvr/config.yaml").read_text()

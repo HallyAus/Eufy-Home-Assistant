@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.18
+
+- Update go2rtc to 1.9.15 for the Pion DTLS and STUN security fixes. Verify the binary version and checksum during the add-on build.
+- Use Node.js 22.24.0 and update the bridge dependencies aiohttp, yarl, multidict and dnspython.
+- Keep the 0.7.17 camera and signaling behavior.
+
 ## 0.7.17
 
 - Anchor multi-channel signaling to channel 0, as validated by the reporter on a four-camera NVR.
