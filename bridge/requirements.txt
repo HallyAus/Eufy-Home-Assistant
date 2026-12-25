@@ -18,7 +18,7 @@ propcache==0.5.4
 yarl==1.25.1
 idna==3.20
 pycryptodome==4.7.0
-cryptography==50.0.2
+cryptography==51.0.1
 cffi==2.1.1
 pycparser==3.12
 typing-extensions==4.16.0
