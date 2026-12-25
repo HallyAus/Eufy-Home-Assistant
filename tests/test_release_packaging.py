@@ -11,6 +11,15 @@ class ReleasePackagingTest(unittest.TestCase):
     EUFY_RTSP_PORT = 8556
     EUFY_WEBRTC_PORT = 8557
 
+    def test_ci_uses_patched_pytest(self):
+        # CVE-2025-71176 affects pytest's temporary directory handling on Unix.
+        for name in (".github/workflows/ci.yml", ".github/workflows/hardening-tests.yml", ".gitea/workflows/ci.yml"):
+            with self.subTest(workflow=name):
+                pins = re.findall(r"\bpytest==(\d+\.\d+\.\d+)(?=\s|$)", (ROOT / name).read_text())
+                self.assertTrue(pins)
+                for pin in pins:
+                    self.assertGreaterEqual(tuple(map(int, pin.split("."))), (9, 0, 3))
+
     def test_github_actions_are_pinned_to_commits(self):
         workflows = (ROOT / ".github/workflows").glob("*.yml")
         action_refs = []

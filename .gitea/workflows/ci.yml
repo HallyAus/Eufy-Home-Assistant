@@ -58,7 +58,7 @@ jobs:
       shell: sh
       run: |
         set -eu
-        python -m pip install --disable-pip-version-check -r bridge/requirements.txt pytest==9.0.2 pytest-asyncio==1.3.0 pyyaml==6.0.3
+        python -m pip install --disable-pip-version-check -r bridge/requirements.txt pytest==9.0.3 pytest-asyncio==1.3.0 pyyaml==6.0.3
         python -c 'import aiohttp, aiortc, av, cryptography, Crypto, websockets'
         for file in test_hardening_generator.py test_hardening_api.py test_hardening_snapshot.py test_eufy_supervisor.py; do test -f "tests/$file"; done
         python -m pytest -q tests
