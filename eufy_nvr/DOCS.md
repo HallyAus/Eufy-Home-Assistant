@@ -5,7 +5,7 @@ separate always-on PC. It auto-discovers your NVR's cameras and serves them as R
 bundled, pinned go2rtc. No cloud media, no Frigate — only the signaling handshake touches eufy's
 cloud; the video itself is pulled LAN-direct from the NVR.
 
-> **Status: experimental.** v0.7.17 serializes the NVR's single live session, retains only the
+> **Status: experimental.** v0.7.18 serializes the NVR's single live session, retains only the
 > last-viewed live camera with an adaptive lease, and serves pre-seeded Home Assistant thumbnails stale-while-revalidate.
 > It also includes Eufy mailbox/device verification, account-bound auth caches, authenticated LAN access,
 > strict process supervision, and verified immutable build inputs. The
@@ -73,7 +73,7 @@ log and shown in the go2rtc UI. To surface them as camera entities, either:
 - add them to HA's own `/config/go2rtc.yaml` and reference from a `camera:` / WebRTC card.
 
 Streams are **on-demand**: the engine only connects to the NVR while something is actually pulling a
-stream, so the single live session is freed when nobody is watching. go2rtc 1.9.14 is configured with
+stream, so the single live session is freed when nobody is watching. go2rtc 1.9.15 is configured with
 a 90-second exec `starttimeout` so queued or retrying Eufy WebRTC cold starts are not killed prematurely. An
 Eufy-specific controller holds only the most recently viewed producer for a short adaptive lease and
 hands the single NVR session to a newly requested camera.
@@ -132,7 +132,7 @@ HA), so these ports are opened directly on the host.
 - **`scall/turn status 100` with no later status 200 or SDP offer** — leave `signaling_mode` at its
   default `call`. Some deployed T8N00 firmware advertises online but returns status `408` for compact
   `scall`; native `call` returns status `200` and a full SDP offer immediately.
-- **go2rtc `exec: timeout` / discovery works but live video does not** — v0.7 uses go2rtc 1.9.14 and a
+- **go2rtc `exec: timeout` / discovery works but live video does not** — v0.7 uses go2rtc 1.9.15 and a
   longer producer startup window. If it still fails, capture the per-camera `eufy_stream.py` signalling
   lines; the remaining fault is inside the live-session handshake rather than camera discovery.
 - **`scall/turn status 486`** — another client, commonly the official eufy app, owns the NVR's one live
