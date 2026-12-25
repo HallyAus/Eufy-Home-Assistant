@@ -90,4 +90,11 @@ def test_release_versions_and_go2rtc_are_aligned():
     addon_version = re.search(r'^version: "([^"]+)"$', config, re.MULTILINE).group(1)
     assert manifest["version"] == addon_version
     assert tuple(map(int, addon_version.split("."))) >= (0, 7, 0)
-    assert 'ARG GO2RTC_VERSION="v1.9.14"' in dockerfile
+    assert 'ARG GO2RTC_VERSION="v1.9.15"' in dockerfile
+    assert '/opt/eufy/bridge/bin/go2rtc -version | grep -F "go2rtc version ${GO2RTC_VERSION#v}"' in dockerfile
+    fetcher = (ROOT / "bridge/fetch_deps.js").read_text()
+    assert 'const GO2RTC_VERSION = "v1.9.15";' in fetcher
+    for arch in ("amd64", "arm64"):
+        digest = re.search(rf'"go2rtc_linux_{arch}": "([0-9a-f]{{64}})"', fetcher)
+        assert digest, arch
+        assert f'ARG GO2RTC_SHA256_{arch.upper()}="{digest.group(1)}"' in dockerfile
