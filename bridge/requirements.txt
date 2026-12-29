@@ -2,7 +2,7 @@ aiortc==1.17.2
 aioice==0.15.1
 av==17.1.0
 google-crc32c==1.9.0
-pyee==13.0.1
+pyee==16.1.0
 pylibsrtp==1.1.0
 pyOpenSSL==26.5.1
 dnspython==2.9.2
